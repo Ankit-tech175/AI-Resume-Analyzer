@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - AI Resume Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<a href="/download" class="btn btn-primary">Download Report</a>
+<div class="container">
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <div class="logo">AI Resume</div>
+        <div class="nav-links">
+            <span style="color:#38bdf8;">{{ name }}</span>
+            <a href="/logout">Logout</a>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <div class="card">
+        <h2>👋 Welcome, {{ name }}</h2>
+        <p style="color:#94a3b8;">Upload your resume and analyze it</p>
+    </div>
+
+    <!-- GRID -->
+    <div class="dashboard-grid">
+
+        <!-- UPLOAD -->
+        <div class="card">
+            <h3>📤 Upload Resume</h3>
+            <form action="/upload" method="POST" enctype="multipart/form-data">
+                <input type="file" name="resume" required>
+                <button class="btn btn-primary" style="width:100%;">Upload</button>
+            </form>
+        </div>
+
+        <!-- RESUMES -->
+        <div class="card">
+            <h3>📂 Your Resumes</h3>
+
+            {% if resumes %}
+                {% for r in resumes %}
+                    <p>📄 {{ r[0] }}</p>
+                {% endfor %}
+            {% else %}
+                <p style="color:#94a3b8;">No resumes uploaded</p>
+            {% endif %}
+        </div>
+
+        {% if analysis %}
+
+        <!-- ATS SCORE -->
+        <div class="card">
+            <h3>📊 ATS Score</h3>
+            <h1 style="color:#38bdf8;">{{ analysis.score }}%</h1>
+
+            <!-- CHART -->
+            <canvas id="scoreChart" height="180"></canvas>
+        </div>
+
+        <!-- SKILLS WITH PROGRESS -->
+        <div class="card">
+            <h3>💡 Skills</h3>
+
+            {% for skill in analysis.skills %}
+                <p>{{ skill }}</p>
+                <div style="background:#1e293b; border-radius:10px;">
+                    <div style="width:80%; background:#38bdf8; padding:5px; border-radius:10px;"></div>
+                </div>
+                <br>
+            {% endfor %}
+        </div>
+
+        <!-- MISSING -->
+        <div class="card full">
+            <h3>❌ Missing Skills</h3>
+            {% for skill in analysis.missing_skills %}
+                <span class="tag tag-red">{{ skill }}</span>
+            {% endfor %}
+        </div>
+
+        <!-- SUGGESTIONS -->
+        <div class="card">
+            <h3>📌 Suggestions</h3>
+            <ul>
+                {% for s in analysis.suggestions %}
+                    <li>{{ s }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <div class="card full">
+    <h3>🤖 AI Professional Review</h3>
+    <p style="color:#94a3b8;">
+        {{ analysis.ai_summary }}
+    </p>
+</div>
+        <!-- SUMMARY -->
+        <div class="card">
+            <h3>🧠 Summary</h3>
+            <p>{{ analysis.summary }}</p>
+        </div>
+
+        {% endif %}
+
+        <!-- JOB MATCHING WITH PROGRESS -->
+        <div class="card full">
+            <h3>🎯 Job Matches</h3>
+
+            {% if session.jobs %}
+                {% for job, percent in session.jobs %}
+                    <div style="margin:15px 0;">
+                        <p><b>{{ job }}</b> — {{ percent }}%</p>
+
+                        <div style="background:#1e293b; border-radius:10px;">
+                            <div style="width:{{ percent }}%; background:#38bdf8; padding:6px; border-radius:10px;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="color:#94a3b8;">Upload resume to see job matches</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+
+<!-- CHART SCRIPT -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const score = {{ analysis.score if analysis else 0 }};
+
+const ctx = document.getElementById('scoreChart').getContext('2d');
+
+// Gradient color
+const gradient = ctx.createLinearGradient(0, 0, 200, 0);
+gradient.addColorStop(0, "#38bdf8");
+gradient.addColorStop(1, "#6366f1");
+
+// Plugin for center text
+const centerTextPlugin = {
+    id: 'centerText',
+    beforeDraw(chart) {
+        const { width } = chart;
+        const { height } = chart;
+        const ctx = chart.ctx;
+
+        ctx.restore();
+        const fontSize = (height / 5).toFixed(2);
+        ctx.font = fontSize + "px Poppins";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ffffff";
+
+        const text = score + "%";
+        const textX = Math.round((width - ctx.measureText(text).width) / 2);
+        const textY = height / 2;
+
+        ctx.fillText(text, textX, textY);
+        ctx.save();
+    }
+};
+
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        datasets: [{
+            data: [score, 100 - score],
+            backgroundColor: [gradient, "#1e293b"],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        cutout: '75%',
+        animation: {
+            animateRotate: true,
+            duration: 1500
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    },
+    plugins: [centerTextPlugin]
+});
+</script>
+
+</body>
+</html>
